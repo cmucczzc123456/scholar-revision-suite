@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Scholar Revision Suite: A Structured Rule Engine for LLM-Assisted Manuscript Revision with an F1-F4 Fidelity Failure-Mode Taxonomy"
+authors:
+  - family-names: "Zhang"
+    given-names: "Zhichang"
+version: 1.0.0
+date-released: "2026-12-01"
+license: MIT
+repository-code: "https://github.com/cmucczzc123456/scholar-revision-suite"
