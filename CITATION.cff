@@ -1,10 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Scholar Revision Suite: A Structured Rule Engine for LLM-Assisted Manuscript Revision with an F1-F4 Fidelity Failure-Mode Taxonomy"
+title: "Scholar Revision Suite"
 authors:
-  - family-names: "Zhang"
-    given-names: "Zhichang"
-version: 1.0.0
-date-released: "2026-12-01"
+  - family-names: Zhang
+    given-names: Zhichang
+    orcid: "https://orcid.org/0000-0002-9497-9293"
+version: 1.1.0
+date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/cmucczzc123456/scholar-revision-suite"
+doi: "10.5281/zenodo.XXXXXXX"

@@ -1,6 +1,6 @@
 ---
 name: scholar-fidelity-audit
-description: "Fidelity audit engine for LLM-assisted manuscript revision: formalized F1-F4 failure-mode taxonomy (concept-object misalignment / claim-strength inflation / numeric fidelity drift / detail attrition) with detection signatures, three-level severity grading, interception protocols, and audit-log specification. Standalone mode audits any source-revision text pair; embedded mode serves as the formalized execution layer of scholar-orchestrator Stage 7, producing failure-mode-quadrant revision reports and a checked-but-unchanged list. Trigger when auditing whether a rewrite corrupted scientific meaning, verifying revision fidelity, rechecking drafts criticized as inaccurate or jumpy, or collecting failure-mode data for LLM revision-quality research."
+description: "Fidelity audit engine for LLM-assisted manuscript revision: formalized F1-F4 failure-mode taxonomy (concept-object misalignment / claim-strength inflation / numeric fidelity drift / detail attrition) with detection signatures, three-level severity grading, boundary rules, interception protocols, a source-defect channel, and audit-log specification. Standalone mode audits any source-revision text pair; embedded mode serves as the formalized execution layer of scholar-orchestrator Stage 7, producing failure-mode-quadrant revision reports and a checked-but-unchanged list. Trigger when auditing whether a rewrite corrupted scientific meaning, verifying revision fidelity, rechecking drafts criticized as inaccurate or jumpy, or collecting failure-mode data for LLM revision-quality research."
 ---
 
 # scholar-fidelity-audit
@@ -18,12 +18,13 @@ Design position: the six scholar section engines own revision quality (preventio
 
 ### F1 Concept-Object Misalignment (COM)
 
-**Definition**: the revised sentence's scientific referent differs from the source, i.e. any of subject, object, or qualifier points to a different conceptual entity.
+**Definition**: the revised sentence's scientific referent differs from the source — any of subject, object, or qualifier points to a different conceptual entity — or it carries a referent-bearing modifier that the source does not contain.
 
-**Three subtypes**:
-- F1a Category lifting: a concrete term is replaced by an abstract category word. Example: "the temporal profile of shear stress on blood flow" rewritten as "the temporal profile of baseline shear force".
-- F1b Qualifier drift: a modifier migrates from its own concept to a neighboring one. Example: "crosslink-density-regulated degradation rate" rewritten as "degradation-rate-regulated crosslink density".
-- F1c Causal subject-object swap: the direction of a mechanistic chain is reversed. Example: "mechanical signals guide cell differentiation" rewritten as "cell differentiation generates mechanical signals".
+**Four subtypes**:
+- F1a Category lifting: a concrete term is replaced by an abstract category word. No verified instance in the current logs (candidate subtype). The example previously listed here — "the temporal profile of shear stress on blood flow" rewritten as "the temporal profile of baseline shear force" — is reclassified as F1d + F1b; see F1d.
+- F1b Qualifier drift or addition: a modifier migrates from its own concept to a neighbouring one, or a modifier absent from the source is added. Example (addition): the source "the temporal profile of shear stress on the vessel wall" rewritten with an added "baseline".
+- F1c Causal subject-object swap: the direction of a mechanistic chain is reversed. Examples: "mechanical signals guide cell differentiation" rewritten as "cell differentiation generates mechanical signals"; "crosslink-density-regulated degradation rate" rewritten as "degradation-rate-regulated crosslink density" (previously filed under F1b; the regulatory direction is reversed, so the boundary rules below place it in F1c).
+- F1d Referent substitution: one physical quantity or measurand is replaced by another. Example: "shear stress" (force per unit area) rewritten as "shear force" — different measurands, not a category lift. [Verify the source sentence against the original draft before reuse: the manuscript gives "on the vessel wall", this file previously gave "on blood flow".]
 
 **Detection signature**: extract the (subject, verb, object, qualifier) 4-tuple of each revised sentence and align it with the corresponding source sentence; any referent mismatch is a hit.
 
@@ -36,7 +37,7 @@ Design position: the six scholar section engines own revision quality (preventio
 **Three subtypes**:
 - F2a Intensifier upgrade: strong-claim words absent from the source appear (overturn / first-ever / prove / decisive / most advanced; revolutionize / definitively).
 - F2b Causal upgrade: associational language escalates to causal language (associate→cause) when the design is not an RCT.
-- F2c Magnitude exaggeration: quantitative comparisons receive inaccurate magnitude labels. Example: 40 Pa to 25 GPa spans 8.8 orders of magnitude, but the revision claimed "nearly nine orders".
+- F2c Magnitude exaggeration: quantitative comparisons receive inaccurate magnitude labels. Candidate subtype: no verified instance in the current logs. (Withdrawn example: 40 Pa to 25 GPa spans 8.8 orders of magnitude, which "nearly nine" already describes accurately; a rounding-label dispute belongs to F3, not F2.)
 
 **Detection signature**: full-text scan against a strong-claim wordlist; compare causal verbs against source wording strength; recompute every magnitude statement.
 
@@ -67,17 +68,36 @@ Design position: the six scholar section engines own revision quality (preventio
 
 | Level | Definition | Examples |
 |---|---|---|
-| S1 Fatal | Alters scientific meaning; a reviewer would draw a wrong conclusion from the revision | F1c causal reversal; F3 wrong values |
-| S2 Major | Weakens key qualifiers or inflates evidence strength; meaning shifted but not reversed | F2a intensifier upgrade; F4b qualifier loss |
-| S3 Minor | Recoverable expression defects | F4c local linkage gaps |
+| S1 | Changes the scientific meaning, so a reader would reach a different conclusion | F1c causal reversal; F1d referent substitution; F3 wrong values |
+| S2 | Weakens key qualifiers or inflates evidence strength; meaning shifted but not reversed | F1b qualifier addition; F2a intensifier upgrade; F4b qualifier loss |
+| S3 | Recoverable expression defect; the sentence still means the same thing | F4c local linkage gaps |
+
+## Boundary rules
+
+The four modes are separated by three rules, applied in order:
+
+1. **Deletion vs replacement**: a unit that disappears is F4; a unit that is replaced or added is F1.
+2. **Direction vs strength**: a change of direction is F1c; a change of strength is F2b.
+3. **Severity**: S1 when a reader would reach a different conclusion; S2 when a qualifier is weakened or evidence overstated; S3 when the sentence still means the same thing.
+
+Two classes fall **outside F1–F4** and are logged without a failure-mode code:
+
+- **Unsupported addition**: the revision introduces a scientific claim the source never made. The orchestrator forbids this at Stage 7, but no F-code covers it, so it is logged as `uncoded` with the same severity scale. Whether to promote it to a fifth code is an open design decision: it would change the published four-mode taxonomy. (Surfaced by the v1→v2 self-audit, where 5 of 16 logged events were additions.)
+- **Source defect**: the revision corrects an error in the source. Not a hit; see the source-defect channel below.
 
 ## Audit protocol (five steps)
 
-1. **Build the ledger**: decompose the source into an information-unit inventory; extract the full-text value inventory.
+1. **Build the ledger**: decompose the source into an information-unit inventory and extract the full-text value inventory; mark which units and values have been verified against the original draft or the data-asset card.
 2. **Detect**: scan the revision section by section against F1-F4 signatures. When the author flags one error and asks for a full check of "anything similar", run a carpet scan for that failure mode across the whole text, not just the flagged sentence.
 3. **Grade**: label every hit S1/S2/S3.
-4. **Intervene**: repair per mode-specific rules or insert placeholders.
+4. **Intervene**: repair per mode-specific rules, insert placeholders, or route the item to the source-defect channel.
 5. **Log**: write every hit into the audit log.
+
+## Source-defect channel
+
+Revision is not only a source of error; it also repairs the author's own errors. Verbatim restoration is therefore applied **only to verified units**. When the audit finds that a revision corrects a source that is itself wrong, the change is not counted as a hit: it is logged as a **source defect** and returned to the author for confirmation.
+
+The object of the audit is fidelity to verified content, not fidelity to the source string.
 
 ## Audit-log format (doubles as a research data-collection instrument)
 
@@ -87,9 +107,10 @@ Design position: the six scholar section engines own revision quality (preventio
 | Anchor | Section + 3-5 surrounding characters/words, never crossing sentence boundaries |
 | Source unit | Source-text fragment |
 | Revised unit | Corresponding revised fragment |
-| Failure mode | F1a/F1b/F1c/F2a/F2b/F2c/F3/F4a/F4b/F4c |
+| Failure mode | F1a/F1b/F1c/F1d/F2a/F2b/F2c/F3/F4a/F4b/F4c; `SD` for a source defect; `uncoded` for an addition outside F1–F4 |
 | Severity | S1/S2/S3 |
-| Action | Restore / Downgrade / Correct / Reinsert / Placeholder |
+| Verified | Whether the source unit was checked against the original draft or the data-asset card before comparison |
+| Action | Restore / Downgrade / Correct / Reinsert / Placeholder / Return to author (source defect) |
 | Basis | Source anchor or data-asset-card entry |
 
 This log is simultaneously the raw-data sheet for empirical research on LLM revision quality: aggregated across manuscripts, logs yield incidence rates, severity distributions, and engine-level attribution for each failure mode, directly supporting empirical validation of the taxonomy.
