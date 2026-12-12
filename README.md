@@ -56,3 +56,30 @@ Zhichang Zhang
 ## License
 
 MIT License. See `LICENSE`.
+
+## Version correspondence
+
+Each release is archived separately, so a published description always maps to a specific archive.
+
+| Version | Zenodo DOI | Implements |
+| --- | --- | --- |
+| v1.0.0 | 10.5281/zenodo.24774970 | F1a/F1b/F1c, F2a/F2b/F2c, F3, F4a/F4b/F4c; severity labels S1 Fatal / S2 Major / S3 Minor; audit log without a verified flag |
+| v1.1.0 | 10.5281/zenodo.25079141 | Adds F1d referent substitution; boundary rules; source-defect channel; `Verified` log field; descriptive severity labels; three withdrawn examples |
+
+## What changed in v1.1.0
+
+**Taxonomy corrections.** Three worked examples were reclassified after review, and no new examples were invented to replace them.
+
+- F1a (category lifting): the example "the temporal profile of shear stress on blood flow" rewritten as "the temporal profile of baseline shear force" is not a category lift. It is two separate hits: F1d (referent substitution, shear stress is force per unit area) and F1b (qualifier addition, "baseline" is absent from the source). F1a now has no verified instance and is marked a candidate subtype.
+- F1b (qualifier drift) is now "qualifier drift or addition", and the example previously filed under it — "crosslink-density-regulated degradation rate" rewritten as "degradation-rate-regulated crosslink density" — moves to F1c, because the regulatory direction is reversed.
+- F2c (magnitude exaggeration): the example "40 Pa to 25 GPa spans 8.8 orders of magnitude, revised to nearly nine" was withdrawn. 8.8 is accurately described as "nearly nine", and a rounding-label dispute belongs to F3. F2c is now a candidate subtype with no verified instance.
+
+**New in the audit engine.**
+
+- F1d referent substitution, for one physical quantity or measurand replaced by another.
+- Boundary rules, so the four modes stay separable: deletion is F4, replacement or addition is F1; a change of direction is F1c, a change of strength is F2b; severity is graded by what a reader would conclude.
+- Source-defect channel. Verbatim restoration now applies only to verified units. When a revision corrects a source that is itself wrong, the change is logged as `SD` and returned to the author rather than counted as a hit. The object of the audit is fidelity to verified content, not fidelity to the source string.
+- `Verified` field in the audit log, recording whether a source unit was checked against the original draft before comparison.
+- Unsupported additions are logged as `uncoded`. They are forbidden at orchestrator Stage 7 but no F-code covers them; whether to promote them to a fifth code is an open design decision.
+
+**Orchestrator.** The claim that category lifting is the highest-frequency concept-object error has been removed: its only supporting example was F1d + F1b, and no frequency data exists. The four-quadrant error table is now aligned with F1-F4.
